@@ -1,0 +1,50 @@
+# ─── Python ────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ─── Virtual Environments ──────────────────────────────
+venv/
+venv_mac/
+.venv/
+env/
+
+# ─── IDE ───────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ─── PyTorch Model Weights ─────────────────────────────
+# (Too large for GitHub — download separately or use Git LFS)
+outputs/models/*.pt
+outputs/models/*.pth
+
+# ─── Precomputed Feature Tensors ───────────────────────
+# (Generated at runtime by Layer 2 & 3)
+outputs/features/
+outputs/engineered/
+
+# ─── MediaPipe Model ───────────────────────────────────
+outputs/face_landmarker.task
+
+# ─── DAiSEE Dataset ────────────────────────────────────
+# (Must be downloaded separately)
+DataSet/
+Labels/
+
+# ─── Dashboard Uploads ─────────────────────────────────
+dashboard/uploads/
+
+# ─── Misc ──────────────────────────────────────────────
+*.log
+*.csv
+*.html
+!dashboard/templates/*.html

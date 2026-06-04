@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Engagement Dashboard</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:   #4f46e5;
+      --primary-h: #4338ca;
+      --success:   #10b981;
+      --danger:    #ef4444;
+      --warning:   #f59e0b;
+      --bg:        #f3f4f6;
+      --surface:   #ffffff;
+      --border:    #e5e7eb;
+      --text:      #111827;
+      --text-m:    #6b7280;
+      --radius:    12px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-left svg {
+      width: 28px; height: 28px;
+      color: var(--primary);
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background-color: #e0e7ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      margin-left: 12px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-logout {
+      background-color: transparent;
+      color: var(--text-m);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+
+    .btn-logout:hover {
+      background-color: #f3f4f6;
+      color: var(--text);
+    }
+
+    /* Layout */
+    main { 
+      max-width: 1280px; 
+      margin: 0 auto; 
+      padding: 32px 24px; 
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-m);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Upload Zone */
+    .upload-zone {
+      border: 2px dashed #d1d5db;
+      border-radius: 8px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      background-color: #f9fafb;
+      display: block;
+    }
+
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--primary);
+      background-color: #eff6ff;
+    }
+
+    .upload-zone input[type=file] {
+      display: none;
+    }
+
+    .upload-icon { 
+      color: #9ca3af;
+      margin-bottom: 12px;
+    }
+
+    .upload-zone p { color: var(--text-m); font-size: 0.875rem; line-height: 1.5; }
+    .upload-zone strong { color: var(--primary); font-weight: 500; }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      padding: 10px 16px;
+      background-color: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background-color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-h);
+    }
+
+    .btn-primary:disabled {
+      background-color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat-pill {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .stat-pill .value {
+      font-size: 1.5rem; 
+      font-weight: 700; 
+      line-height: 1;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .stat-pill .label { 
+      font-size: 0.75rem; 
+      color: var(--text-m); 
+      font-weight: 500; 
+    }
+
+    .stat-pill.green .value { color: var(--success); }
+    .stat-pill.red   .value { color: var(--danger); }
+    .stat-pill.blue  .value { color: var(--primary); }
+    .stat-pill.orange .value { color: var(--warning); }
+
+    /* Chart */
+    #timeline-chart { width: 100%; height: 320px; }
+
+    /* Feedback */
+    .feedback-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .feedback-item {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .feedback-item .ts {
+      font-size: 0.75rem; font-weight: 600;
+      color: #b91c1c; white-space: nowrap; margin-top: 2px;
+      background: #fee2e2;
+      padding: 2px 6px; border-radius: 4px;
+    }
+    .feedback-item .msg { font-size: 0.875rem; color: #991b1b; line-height: 1.4; font-weight: 500; }
+
+    /* Loading overlay */
+    #loading {
+      display: none; position: fixed; inset: 0;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 100; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px;
+    }
+    #loading.active { display: flex; }
+    
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid #e5e7eb;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    #toast {
+      display: none; position: fixed; bottom: 24px; right: 24px;
+      background: var(--danger);
+      color: white; padding: 12px 16px;
+      border-radius: 8px; font-size: 0.875rem; font-weight: 500;
+      z-index: 200;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Empty state */
+    #results { display: none; }
+    .empty-state {
+      text-align: center; padding: 60px 20px;
+      color: var(--text-m); font-size: 0.95rem; line-height: 1.6;
+    }
+    .empty-state svg { 
+      color: #d1d5db;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <p style="color:var(--text);font-size:0.95rem;font-weight:500;">Analyzing Engagement Data...</p>
+</div>
+
+<div id="toast"></div>
+
+<header>
+  <div class="header-left">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+    </svg>
+    <h1>Engagement Dashboard</h1>
+    <span class="badge">Enterprise</span>
+  </div>
+  <div class="header-actions">
+    <a href="/logout" class="btn-logout">Sign Out</a>
+  </div>
+</header>
+
+<main>
+  <div class="grid-2">
+
+    <!-- LEFT COLUMN -->
+    <div>
+      <div class="card">
+        <p class="card-title">Data Ingestion</p>
+        <label class="upload-zone" id="dropZone">
+          <input type="file" id="videoInput" accept=".avi,.mp4,.mov" />
+          <svg class="upload-icon" width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+          </svg>
+          <p><strong>Click to upload</strong> or drag and drop<br>
+          <span style="font-size:0.75rem;">MP4, AVI, MOV up to 50MB</span></p>
+        </label>
+        <p id="selectedFile" style="margin-top:12px;font-size:0.875rem;color:var(--text);text-align:center;min-height:20px;font-weight:500;"></p>
+        <button class="btn-primary" id="analyzeBtn" disabled>
+          Analyze Session
+        </button>
+      </div>
+
+      <div class="card" id="statsCard" style="display:none;">
+        <p class="card-title">Session Metrics</p>
+        <div class="stats-row">
+          <div class="stat-pill green">
+            <div class="value" id="stat-engaged">—</div>
+            <div class="label">Engaged Time</div>
+          </div>
+          <div class="stat-pill red">
+            <div class="value" id="stat-disengaged">—</div>
+            <div class="label">Disengaged Time</div>
+          </div>
+          <div class="stat-pill blue">
+            <div class="value" id="stat-score">—</div>
+            <div class="label">Average Score</div>
+          </div>
+          <div class="stat-pill orange">
+            <div class="value" id="stat-flags">—</div>
+            <div class="label">Total Flags</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="feedbackCard" style="display:none; border-color: #fca5a5;">
+        <p class="card-title" style="color:#dc2626;">System Alerts</p>
+        <ul class="feedback-list" id="feedbackList"></ul>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="card" style="min-height:450px; display:flex; flex-direction:column;">
+      <p class="card-title">Engagement Analysis Timeline</p>
+      
+      <div id="emptyState" class="empty-state" style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+        <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+        </svg>
+        Select a session recording to view the<br>neural probability timeline.
+      </div>
+      
+      <div id="results" style="flex:1; width: 100%;">
+        <div id="timeline-chart"></div>
+        <div style="margin-top:16px;display:flex;justify-content:center;gap:24px;font-size:0.875rem;color:var(--text-m);font-weight:500;">
+          <span style="display:flex;align-items:center;gap:6px;"><span style="color:var(--success);font-size:1rem;">●</span> Engaged Segment</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="color:var(--danger);font-size:1rem;">●</span> Disengaged Segment</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const videoInput  = document.getElementById("videoInput");
+const analyzeBtn  = document.getElementById("analyzeBtn");
+const selectedLbl = document.getElementById("selectedFile");
+const dropZone    = document.getElementById("dropZone");
+
+videoInput.addEventListener("change", () => {
+  if (videoInput.files.length) {
+    selectedLbl.textContent = videoInput.files[0].name;
+    analyzeBtn.disabled = false;
+  }
+});
+
+["dragover","dragenter"].forEach(ev =>
+  dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add("drag-over"); })
+);
+["dragleave","drop"].forEach(ev =>
+  dropZone.addEventListener(ev, e => { dropZone.classList.remove("drag-over"); })
+);
+
+analyzeBtn.addEventListener("click", async () => {
+  const file = videoInput.files[0];
+  if (!file) return;
+
+  showLoading(true);
+  analyzeBtn.disabled = true;
+
+  const fd = new FormData();
+  fd.append("video", file);
+
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+  try {
+    const res = await fetch("/analyze", { 
+      method: "POST", 
+      body: fd,
+      headers: { 'X-CSRFToken': csrfToken }
+    });
+    
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Request failed securely.");
+    }
+    
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    renderResults(data);
+  } catch(err) {
+    showToast("Error: " + err.message);
+  } finally {
+    showLoading(false);
+    analyzeBtn.disabled = false;
+  }
+});
+
+function renderResults(data) {
+  document.getElementById("statsCard").style.display    = "block";
+  document.getElementById("feedbackCard").style.display = "block";
+  document.getElementById("emptyState").style.display   = "none";
+  document.getElementById("results").style.display      = "block";
+
+  const s = data.summary;
+  document.getElementById("stat-engaged").textContent    = s.engaged_pct + "%";
+  document.getElementById("stat-disengaged").textContent = (100 - s.engaged_pct).toFixed(1) + "%";
+  document.getElementById("stat-score").textContent      = s.avg_score.toFixed(3);
+  document.getElementById("stat-flags").textContent      = data.feedback.length;
+
+  const frames  = data.frames;
+  const ts      = frames.map(f => f.t);
+  const scores  = frames.map(f => f.score);
+  // Default to 0.5 threshold if not provided
+  const threshold = s.threshold || 0.5;
+  const colors  = scores.map(s => s >= threshold ? "#10b981" : "#ef4444");
+
+  const trace1 = {
+    x: ts, y: scores,
+    type: "scatter", mode: "lines",
+    line: { color: "#4f46e5", width: 2, shape: 'spline' },
+    name: "Score",
+    fill: "tozeroy",
+    fillcolor: "rgba(79, 70, 229, 0.05)",
+  };
+
+  const trace2 = {
+    x: ts, y: scores,
+    type: "scatter", mode: "markers",
+    marker: { color: colors, size: 6, line: {color: '#ffffff', width: 1} },
+    name: "Status",
+    hovertemplate: "Time: %{x:.1f}s<br>Score: %{y:.3f}<extra></extra>",
+  };
+
+  const layout = {
+    paper_bgcolor: "transparent",
+    plot_bgcolor:  "transparent",
+    font: { color: "#6b7280", size: 12, family: "Inter" },
+    xaxis: {
+      title: "Time (Seconds)",
+      gridcolor: "#f3f4f6", zerolinecolor: "#e5e7eb",
+    },
+    yaxis: {
+      title: "Confidence Score",
+      range: [-0.05, 1.05],
+      gridcolor: "#f3f4f6", zerolinecolor: "#e5e7eb",
+    },
+    margin: { t: 10, b: 40, l: 50, r: 10 },
+    showlegend: false,
+    hovermode: 'x unified'
+  };
+
+  Plotly.newPlot("timeline-chart", [trace1, trace2], layout, { responsive: true, displayModeBar: false });
+
+  const list = document.getElementById("feedbackList");
+  list.innerHTML = "";
+  if (!data.feedback.length) {
+    document.getElementById("feedbackCard").style.borderColor = "#86efac";
+    document.querySelector("#feedbackCard .card-title").style.color = "#166534";
+    list.innerHTML = `<li style="background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; padding:12px; border-radius:6px; font-size:0.875rem; font-weight:500;">
+      No concerning anomalies detected.</li>`;
+  } else {
+    document.getElementById("feedbackCard").style.borderColor = "#fca5a5";
+    document.querySelector("#feedbackCard .card-title").style.color = "#dc2626";
+    data.feedback.forEach(f => {
+      list.innerHTML += `
+        <li class="feedback-item">
+          <span class="ts">${f.timestamp}</span>
+          <span class="msg">${f.message}</span>
+        </li>`;
+    });
+  }
+}
+
+function showLoading(show) { document.getElementById("loading").classList.toggle("active", show); }
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  setTimeout(() => { t.style.display = "none"; }, 5000);
+}
+</script>
+</body>
+</html>
