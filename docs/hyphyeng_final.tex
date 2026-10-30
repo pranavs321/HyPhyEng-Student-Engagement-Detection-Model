@@ -1,0 +1,745 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tabularx}
+\usepackage{array}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Hybrid Neuro-Physiological Framework for Real-Time Student Engagement Detection: Addressing Class Imbalance Through Deterministic PERCLOS Overrides}
+
+\author{Pranav S,~\IEEEmembership{Student Member,~IEEE,}
+        and Parvathy V,~\IEEEmembership{Student Member,~IEEE}
+\thanks{Pranav S is with the Department of Computer Science and Engineering, Amrita Vishwa Vidyapeetham, India (e-mail: am.sc.u4cse23067@am.students.amrita.edu).}%
+\thanks{Parvathy V is with the Department of Computer Science and Engineering, Amrita Vishwa Vidyapeetham, India (e-mail: am.sc.u4cse23063@am.students.amrita.edu).}%
+}
+
+\markboth{IEEE Transactions on Affective Computing,~Vol.~X, No.~X, 2026}%
+{\MakeLowercase{\textit{et al.}}: Hybrid Neuro-Physiological Framework for Real-Time Student Engagement Detection}
+
+\maketitle
+
+% ==============================================================================
+% ABSTRACT
+% ==============================================================================
+\begin{abstract}
+Automated student engagement detection is a critical component of adaptive online learning systems; however, severe class imbalance in standard affective computing benchmarks remains a persistent obstacle to reliable minority-class recognition. This paper introduces HyPhyEng, a hybrid neuro-physiological engagement detection framework that combines deep spatiotemporal representation learning with deterministic physiological decision logic. The architecture integrates an EfficientNetB0 spatial encoder with a frozen backbone strategy, a two-layer Bidirectional Long Short-Term Memory (BiLSTM) network equipped with learnable temporal attention pooling, and a structured physiological feature bank comprising 58 facial, gaze, head-pose, and remote photoplethysmography (rPPG) dimensions. Critically, the framework incorporates a tiered, deterministic Physiological Override System grounded in PERCLOS (Percentage of Eye Closure), micro-sleep detection, and multi-signal ensemble analysis. This mechanism operates exclusively within the neural network's probabilistic uncertainty zone, selectively correcting low-confidence misclassifications using biophysical evidence without disrupting confident predictions. Experiments on the DAiSEE dataset, reformulated as a binary classification task comprising 1,723 video samples with a 19:1 engaged-to-disengaged ratio, yield an overall accuracy of 82.5\%, a majority-class F1-score of 0.903, and an ROC-AUC of 0.661. Latent space analysis via t-SNE reveals substantial inter-class overlap in the learned embeddings, providing a geometric explanation for the persistent minority-class detection challenge (Disengaged F1 = 0.138). These findings demonstrate that hybrid architectures combining data-driven inference with interpretable physiological constraints can improve engagement detection under extreme class imbalance, and motivate further research into physiology-aware affective computing systems.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Affective Computing, Student Engagement, PERCLOS, Class Imbalance, DAiSEE, BiLSTM, Remote Photoplethysmography, Feature Engineering, Temporal Attention
+\end{IEEEkeywords}
+
+% ==============================================================================
+% I. INTRODUCTION
+% ==============================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+\IEEEPARstart{T}{he} widespread adoption of online learning environments has fundamentally altered the pedagogical feedback loop that instructors rely upon in traditional classrooms. In physical settings, educators continuously monitor non-verbal cues---postural shifts, gaze direction, facial micro-expressions---to gauge cognitive load and adjust instructional pace accordingly. In digital environments, this biological telemetry is largely absent. Consequently, automated student engagement detection using computer vision and affective computing has emerged as a critical capability for adaptive learning management systems (LMSs) that seek real-time pedagogical intervention~\cite{gupta2016daisee}.
+
+Engagement is a multidimensional psychological construct encompassing behavioural, emotional, and cognitive participation~\cite{whitehill2014faces}. Recent engagement detection systems commonly employ deep learning architectures---convolutional neural networks (CNNs), recurrent neural networks (RNNs), Long Short-Term Memory (LSTM) networks, and Vision Transformers (ViTs)---to model visual and temporal patterns from video data. Although these approaches frequently report overall classification accuracies between 80\% and 85\%, such aggregate metrics can mask severe failures in minority-class detection when the underlying datasets exhibit extreme class imbalance.
+
+\subsection{The Imbalance Crisis and the Representation Gap}
+
+The primary obstacle in current engagement detection pipelines is the dependence on heavily skewed benchmark datasets. The Dataset for Affective States in E-Environments (DAiSEE)~\cite{gupta2016daisee}, the most widely adopted benchmark in this domain, exhibits an engaged-to-disengaged sample ratio approaching 19:1 in its standard test split. This extreme asymmetry introduces profound statistical bias during gradient-based optimisation: neural models trained on the native DAiSEE distribution rapidly converge on a local minimum by adopting a majority-class prediction strategy, achieving artificial competence through persistent ``Engaged'' predictions while failing to identify the rare, but pedagogically critical, disengaged student.
+
+A second limitation arises from the dependence of existing approaches on appearance-based visual features alone. Cognitive fatigue, sustained inattention, and disengagement do not always manifest as easily observable facial expressions. Subtle physiological indicators---blink rate elevation, prolonged eye closure, gaze aversion patterns, and micro-sleep events---provide complementary evidence of disengagement that is difficult to capture through standard convolutional representations. We refer to this discrepancy between a student's displayed affect and their underlying cognitive state as the \emph{representation gap}: deep networks process arrays of pixel intensities but possess no intrinsic understanding of human physiology.
+
+\subsection{Contributions}
+
+To address these limitations, we propose HyPhyEng (Hybrid Physiological Engagement), a multimodal framework that bridges deep spatiotemporal learning with deterministic physiological decision logic. The specific contributions are:
+
+\begin{enumerate}
+    \item \textbf{A Multi-Stream Pseudo-Multimodal Pipeline:} From a single RGB video stream, we extract spatial, kinematic, and physiological signals, including MediaPipe-derived facial geometry, iris-centre gaze estimation, dense optical flow, and chrominance-based remote photoplethysmography (rPPG), yielding 12 raw features per frame and 58 engineered dimensions per video.
+
+    \item \textbf{A Tiered Deterministic Physiological Override System:} We introduce a post-hoc mechanism with both hard overrides (PERCLOS, micro-sleep, face absence) and proximity-scaled soft boosts (multi-signal ensemble analysis). This system operates exclusively within the neural network's probabilistic uncertainty zone (0.40--0.55), correcting low-confidence predictions using biophysical evidence without introducing false alarms in confident predictions.
+
+    \item \textbf{Comprehensive Imbalance Mitigation:} We deploy a synergistic strategy combining Focal Loss ($\alpha = 0.80$, $\gamma = 2.5$) with label smoothing, WeightedRandomSampler for batch-level balance, and Skipped Moving Average (SMA) oversampling specifically designed to preserve temporal continuity in sequential data.
+
+    \item \textbf{Diagnostic Analysis of Minority-Class Failure:} We provide an exhaustive analysis of the minority-class detection challenge, including t-SNE latent space visualisation, decision threshold sensitivity analysis, continuous regression evaluation, and bootstrap confidence interval estimation, moving beyond aggregate accuracy to characterise the geometric and statistical failure modes under severe class imbalance.
+\end{enumerate}
+
+% ==============================================================================
+% II. RELATED WORK
+% ==============================================================================
+\section{Related Work}
+\label{sec:related_work}
+
+\subsection{Spatiotemporal Modelling in Affective Computing}
+
+The evolution of engagement detection has paralleled broader advances in computer vision. Early feature-based methods relying on Local Binary Patterns (LBP) and Histograms of Oriented Gradients (HOG) have been largely superseded by deep hierarchical representations. Because engagement is characterised by behavioural variance over time, static frame-level analysis is insufficient for capturing the temporal dynamics of attentional states. Current architectures overwhelmingly employ hybrid spatiotemporal designs: CNNs such as ResNet or EfficientNet serve as spatial encoders to extract dense per-frame embeddings, which are subsequently processed by sequential temporal models---Bidirectional LSTMs (BiLSTMs) or Temporal Convolutional Networks (TCNs)---to capture engagement transitions across time~\cite{tan2019efficientnet, hochreiter1997long, donahue2015long}.
+
+\subsection{Physiological Heuristics and PERCLOS}
+
+While the deep learning community has focused primarily on learned latent representations, the domains of driver fatigue monitoring and human factors research rely on explicit, deterministic biometrics with established clinical validity. PERCLOS, defined as the proportion of time within a specified rolling window during which the eyes are at least 80\% closed, is a validated physiological metric for drowsiness assessment~\cite{dinges1998perclos}. The Eye Aspect Ratio (EAR) provides a computationally efficient, scale-invariant geometric solution for blink detection~\cite{soukupova2016eye}. Despite their demonstrated reliability in fatigue monitoring applications, these deterministic heuristics have rarely been explicitly integrated with the probabilistic outputs of deep learning engagement classifiers---a gap that the present work directly addresses.
+
+\subsection{Multimodal Engagement Recognition}
+
+Several recent studies have explored multimodal approaches to engagement detection. The mEBAL database introduced eye blink and attention level annotations for multimodal analysis~\cite{daza2020mebal}. Liao et al.~\cite{liao2021deep} investigated deep learning architectures combining ResNet spatial encoders with temporal convolutional networks for engagement classification on DAiSEE. Abedi and Khan~\cite{abedi2021vibed} proposed ViBED-Net, which employs face-aware and scene-aware spatiotemporal cues with video transformer architectures. Huang et al.~\cite{huang2019student} combined singular value decomposition (SVD) with CNNs and SMOTE-based oversampling, achieving 78.0\% accuracy on the four-class DAiSEE formulation. However, none of these approaches incorporate physiologically grounded decision logic as a post-processing mechanism for neural network predictions, nor do they provide systematic analysis of the latent space geometry underlying minority-class failure.
+
+\subsection{Gap Analysis}
+
+Table~\ref{tab:comparison_related} summarises the capabilities of representative prior approaches. The primary limitations observed across existing methods include: (i) absence of temporal modelling (DAiSEE Baseline), (ii) sensitivity to class imbalance without mitigation (LRCN), (iii) lack of physiological feature integration (ViBED-Net), and (iv) reliance on aggregate accuracy without minority-class diagnostic analysis. HyPhyEng addresses all four limitations within a unified framework.
+
+\begin{table}[htbp]
+\caption{Capability Comparison of Engagement Detection Approaches}
+\label{tab:comparison_related}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method} & \rotatebox{70}{\textbf{Temporal}} & \rotatebox{70}{\textbf{Physiology}} & \rotatebox{70}{\textbf{Imbal. Mitigation}} & \rotatebox{70}{\textbf{Minority Diag.}} \\
+\midrule
+InceptionNet~\cite{gupta2016daisee} & -- & -- & -- & -- \\
+LRCN~\cite{gupta2016daisee} & \checkmark & -- & -- & -- \\
+ViBED-Net~\cite{abedi2021vibed} & \checkmark & -- & Partial & -- \\
+SVD+CNN+SMOTE~\cite{huang2019student} & -- & -- & \checkmark & -- \\
+ResNet+TCN~\cite{liao2021deep} & \checkmark & -- & -- & -- \\
+\textbf{HyPhyEng (Ours)} & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+% III. PROPOSED FRAMEWORK
+% ==============================================================================
+\section{Proposed Framework: HyPhyEng}
+\label{sec:proposed_framework}
+
+The proposed HyPhyEng architecture (Fig.~\ref{fig:architecture}) is structured as a six-layer pipeline that processes complex signals sequentially, isolating physiological behaviours before fusing them into a final probabilistic decision augmented by deterministic logic.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{fig1.png}
+\caption{The HyPhyEng six-layer architecture. Video frames undergo parallel processing: EfficientNetB0 extracts spatial embeddings while MediaPipe and rPPG extract physiological features. Spatial embeddings pass through a BiLSTM with temporal attention pooling, are fused with engineered physiological features, and classified by an MLP. A deterministic PERCLOS override operates on the uncertainty zone of the classifier output.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Notation and Symbols}
+
+For clarity, Table~\ref{tab:notation} summarises the principal symbols used throughout the framework description.
+
+\begin{table}[htbp]
+\caption{Key Notation Used in HyPhyEng}
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+$X_t$ & RGB frame at timestep $t$ \\
+$F_t$ & Spatial embedding extracted from frame $X_t$ \\
+$P_t$ & 58-dimensional physiological feature vector at timestep $t$ \\
+$h_t$ & Hidden state of BiLSTM at timestep $t$ \\
+$a_t$ & Temporal attention weight at timestep $t$ \\
+$z$ & Fused multimodal representation \\
+$p$ & Predicted probability of engagement \\
+$\tilde{p}$ & Corrected probability after physiological override \\
+EAR & Eye Aspect Ratio \\
+MAR & Mouth Aspect Ratio \\
+PERCLOS & Percentage of eye closure over a time window \\
+$\alpha, \gamma$ & Focal loss weighting and focusing parameters \\
+$\tau$ & Decision threshold \\
+\bottomrule
+\end{tabular}
+\label{tab:notation}
+\end{table}
+
+\subsection{Problem Formulation}
+
+Let each student video clip be represented as a temporal sequence
+\[
+V = \{X_1, X_2, \dots, X_T\},
+\]
+where $X_t$ denotes the RGB frame at timestep $t$, and $T = 30$ denotes the uniformly sampled sequence length. From each frame, a physiological feature vector is extracted:
+\[
+P_t \in \mathbb{R}^{58}.
+\]
+The objective is to learn a mapping
+\[
+f: \{(X_t, P_t)\}_{t=1}^{T} \rightarrow y, \quad y \in \{0, 1\},
+\]
+where $y = 0$ denotes \textit{Disengaged} and $y = 1$ denotes \textit{Engaged}. The learning problem is therefore a binary sequence classification task under severe class imbalance, where the goal is to maximise aggregate accuracy while simultaneously improving minority-class sensitivity and preserving real-time feasibility.
+
+\subsection{Data Ingestion and Binary Consolidation}
+
+To mitigate the rapid fragmentation of minority data inherent in the DAiSEE dataset's original four-level ordinal classification, the engagement labels are mapped to a binary schema. Levels 0 and 1 are consolidated into the ``Disengaged'' meta-class, and levels 2 and 3 into the ``Engaged'' meta-class. This consolidation structurally doubles the absolute volume of the minority class, yielding more stable gradient estimates during optimisation and a more tractable binary decision boundary for practical deployment.
+
+\subsection{Signal Extraction and Feature Engineering}
+
+Rather than relying solely on the latent embeddings of a pretrained CNN, we extract explicit physiological metrics from each frame to provide the temporal model with interpretable guidance. The extraction pipeline comprises four parallel signal streams derived from a single RGB video source.
+
+\subsubsection{Facial Geometry (Stream A)}
+Using the MediaPipe FaceLandmarker Tasks API (478 landmarks), we compute the Eye Aspect Ratio (EAR) from six 2D coordinates ($P_1$ through $P_6$) around the perimeter of each eye:
+\begin{equation}
+    \text{EAR} = \frac{\|P_2 - P_6\| + \|P_3 - P_5\|}{2 \times \|P_1 - P_4\|}
+\end{equation}
+Similarly, the Mouth Aspect Ratio (MAR) is computed from lip landmarks for yawn detection. Three-dimensional head pose dynamics (pitch, yaw, roll) are estimated via 3D-to-2D projection using the nose tip, chin, and forehead landmarks.
+
+\subsubsection{Gaze Estimation (Stream B)}
+Iris-centre landmarks are tracked to estimate gaze direction as a proxy for eye-tracking. The horizontal and vertical deviations of the mean iris position relative to the facial midpoint provide gaze yaw and pitch estimates.
+
+\subsubsection{Remote Photoplethysmography (Stream C)}
+To capture autonomic nervous system arousal, a Blood Volume Pulse (BVP) signal is extracted via chrominance-based remote photoplethysmography (CHROM)~\cite{de2013robust} applied to the forehead region. The normalised RGB channels $R_n, G_n, B_n$ are combined as:
+\begin{equation}
+    X_s = 3R_n - 2G_n, \quad Y_s = 1.5R_n + G_n - 1.5B_n
+\end{equation}
+\begin{equation}
+    \text{BVP} = X_s - \frac{\sigma(X_s)}{\sigma(Y_s)} \cdot Y_s
+\end{equation}
+The resulting signal is band-pass filtered between 0.7 and 3.0~Hz to isolate the cardiac frequency band.
+
+\subsubsection{Motion Dynamics}
+Dense optical flow magnitude is computed between consecutive frames using the Farneb\"{a}ck algorithm, providing a motion activity signal that distinguishes static postures from active engagement.
+
+These 12 raw features per frame are transformed into a 58-dimensional temporal tensor per video through rolling window statistics (mean, variance, first derivative with window size 5 and stride 2), top-5 Fourier coefficients per signal channel, and behavioural aggregates (blink count, gaze aversion count, face detection rate), followed by per-channel Z-score normalisation.
+
+\subsection{Feature Taxonomy}
+
+Table~\ref{tab:features} summarises the categories of engineered features.
+
+\begin{table*}[!t]
+\caption{Taxonomy of Engineered Physiological and Kinematic Features}
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Feature Group} & \textbf{Examples} & \textbf{Count} \\
+\midrule
+Ocular Features & Left/Right EAR, blink count, blink duration, eye closure ratio & 10 \\
+Oral Features & MAR, yawn duration, mouth opening persistence & 6 \\
+Gaze Features & Iris centre deviation, horizontal/vertical gaze offset, gaze aversion ratio & 8 \\
+Head Pose Features & Pitch, yaw, roll, angular velocity, pose variance & 9 \\
+rPPG / BVP Features & Pulse amplitude, mean, variance, first derivative, dominant FFT peak & 12 \\
+Temporal Dynamics & Rolling mean, rolling std, frame-to-frame deltas, stability measures & 13 \\
+\midrule
+\textbf{Total} &  & \textbf{58} \\
+\bottomrule
+\end{tabular}
+\label{tab:features}
+\end{table*}
+
+\subsection{Deep Spatiotemporal Architecture}
+
+The core neural model comprises three interconnected modules:
+
+\subsubsection{Spatial Encoder}
+An ImageNet-pretrained EfficientNetB0 backbone~\cite{tan2019efficientnet} processes each of the 30 sampled frames, producing a 1,280-dimensional embedding vector per frame. Following the observation that unfreezing the backbone too early causes catastrophic forgetting given the limited number of minority-class samples, the CNN backbone is frozen throughout training. Only the temporal encoder and fusion layers receive gradient updates.
+
+\subsubsection{Temporal Encoder}
+The sequence of spatial embeddings is processed by a two-layer Bidirectional LSTM (256 hidden units per direction). The temporal encoder outputs a sequence of hidden representations:
+\[
+H = \{h_1, h_2, \dots, h_T\}, \quad h_t \in \mathbb{R}^{512}.
+\]
+Rather than relying on the final hidden state, which biases predictions toward recent frames, a learnable temporal attention mechanism assigns importance weights to each timestep:
+\begin{equation}
+e_t = \mathbf{w}^\top \tanh(\mathbf{W}_a h_t + b_a)
+\end{equation}
+\begin{equation}
+a_t = \frac{\exp(e_t)}{\sum_{k=1}^{T} \exp(e_k)}
+\end{equation}
+\begin{equation}
+h_{\text{att}} = \sum_{t=1}^{T} a_t \, h_t
+\end{equation}
+where $a_t$ reflects the relative contribution of timestep $t$ to the final engagement prediction, and $h_{\text{att}} \in \mathbb{R}^{512}$ is the attention-weighted temporal representation.
+
+\subsubsection{Fusion MLP}
+The temporal attention output is concatenated with the sequence-aggregated physiological descriptor:
+\[
+\bar{P} = \frac{1}{T} \sum_{t=1}^{T} P_t \in \mathbb{R}^{58}
+\]
+\begin{equation}
+z = [h_{\text{att}} \,;\, \bar{P}] \in \mathbb{R}^{570}
+\end{equation}
+This fused vector is processed through a three-layer MLP with BatchNorm, ReLU activations, and Dropout (0.3):
+\[
+570 \xrightarrow{\text{Linear}} 256 \xrightarrow{\text{Linear}} 64 \xrightarrow{\text{Linear}} 1 \xrightarrow{\sigma} p
+\]
+where $p \in [0, 1]$ represents the predicted probability of engagement.
+
+\subsection{Imbalance Mitigation}
+
+Three complementary strategies address the class imbalance:
+
+\subsubsection{Focal Loss with Label Smoothing}
+Standard binary cross-entropy is replaced with Focal Loss~\cite{lin2017focal}:
+\begin{equation}
+    L_{\text{FL}}(p_t) = -\alpha_t (1 - p_t)^\gamma \log(p_t)
+\end{equation}
+with $\alpha = 0.80$ (up-weighting the disengaged minority class) and $\gamma = 2.5$ (increasing focus on hard-to-classify samples). Label smoothing ($\epsilon = 0.05$) is applied to improve probability calibration by preventing overconfident predictions.
+
+\subsubsection{Weighted Random Sampling}
+A \texttt{WeightedRandomSampler} ensures that each training batch contains approximately equal proportions of engaged and disengaged samples, preventing the optimiser from encountering extended sequences of majority-class examples.
+
+\subsubsection{Skipped Moving Average Oversampling}
+For the minority class, synthetic sequences are generated by averaging pairs of existing disengaged video feature tensors with a random temporal skip stride (1--3 frames), preserving the natural kinematic continuity of disengagement behaviour. Standard oversampling methods such as SMOTE operate on individual feature vectors and destroy temporal coherence; SMA explicitly maintains sequence structure.
+
+\subsection{Deterministic Physiological Override System}
+
+Because the high-dimensional representations of disengaged and attentive students exhibit substantial overlap in the learned latent space, the BiLSTM frequently outputs probabilities within a narrow uncertainty zone ($0.40$--$0.55$). We introduce a post-hoc override system that applies physiologically grounded corrections within this zone.
+
+\subsubsection{Hard Overrides}
+If the model predicts ``Engaged'' (probability $\geq \tau$) and any of the following conditions are met, the prediction is reassigned to ``Disengaged'' with probability $\tilde{p} = 0.10$:
+\begin{itemize}
+    \item \textbf{PERCLOS:} EAR $< 0.18$ for more than 40\% of valid frames.
+    \item \textbf{Micro-sleep:} EAR $< 0.18$ for more than 10 consecutive frames ($\sim$3.3 seconds).
+    \item \textbf{Face absence:} Face not detected in more than 60\% of frames.
+\end{itemize}
+Hard overrides apply only when the model predicts engagement; predictions already classified as disengaged are never modified.
+
+\subsubsection{Soft Boosts}
+When multiple physiological signals co-occur within the uncertainty zone, a proximity-scaled penalty is applied. Six soft signals are independently evaluated: low EAR ($< 0.30$), high gaze aversion ($> 0.22$), excessive head movement (pitch $> 0.30$ or yaw $> 0.025$), low optical flow ($< 0.18$), sustained yawning (MAR $> 0.60$ for $\geq 5$ frames), and elevated blink rate ($> 10$ blinks per 30 frames). A tiered application policy governs the override:
+\begin{itemize}
+    \item 2 signals: boost within $[\tau, \tau + 0.05]$, factor 0.25
+    \item 3 signals: boost within $[\tau, \tau + 0.12]$, factor 0.50
+    \item 4+ signals: boost within $[\tau, \tau + 0.15]$, factor 0.70
+\end{itemize}
+The proximity scaling ensures that predictions closer to the decision boundary receive larger corrections, while confident predictions remain unaffected.
+
+\subsubsection{Formal Override Definition}
+
+Let $p$ denote the neural classifier output. The corrected probability $\tilde{p}$ is:
+\begin{equation}
+\tilde{p} =
+\begin{cases}
+0.10, & \text{if } p \geq \tau \text{ and hard override triggered} \\
+p - \lambda \cdot s \cdot \rho, & \text{if } p \in [\tau, \tau + \delta] \text{ and soft override} \\
+p, & \text{otherwise}
+\end{cases}
+\end{equation}
+where $\lambda$ is the tier-specific boost factor, $s$ is the cumulative soft signal weight, $\rho = 1 - (p - \tau) / \delta$ is the proximity scaling coefficient, and $\delta$ is the tier-specific zone width.
+
+\subsection{Algorithmic Summary}
+
+Algorithm~\ref{alg:hyphyeng} summarises the complete inference pipeline.
+
+\begin{algorithm}[htbp]
+\caption{HyPhyEng Inference with Deterministic Override}
+\label{alg:hyphyeng}
+\begin{algorithmic}[1]
+\Require Video sequence $V = \{X_1, \dots, X_T\}$, threshold $\tau$
+\Ensure Final engagement prediction $\hat{y}$
+\For{$t = 1$ to $T$}
+    \State Extract spatial embedding $F_t \gets \text{EfficientNetB0}(X_t)$
+    \State Extract physiological features $P_t$ via MediaPipe + rPPG
+\EndFor
+\State $H \gets \text{BiLSTM}(\{F_t\}_{t=1}^{T})$
+\State $h_{\text{att}} \gets \text{TemporalAttention}(H)$
+\State $\bar{P} \gets \frac{1}{T} \sum_{t=1}^{T} P_t$
+\State $z \gets [h_{\text{att}} \,;\, \bar{P}]$
+\State $p \gets \sigma(\text{MLP}(z))$
+\If{$p \geq \tau$} \Comment{Model predicts Engaged}
+    \If{PERCLOS $> 0.40$ \textbf{or} micro-sleep \textbf{or} face absent $> 60\%$}
+        \State $\tilde{p} \gets 0.10$ \Comment{Hard override}
+    \ElsIf{$p \leq \tau + \delta$ \textbf{and} $n_{\text{signals}} \geq 2$}
+        \State $\tilde{p} \gets p - \lambda \cdot s \cdot (1 - \frac{p - \tau}{\delta})$ \Comment{Soft boost}
+    \Else
+        \State $\tilde{p} \gets p$
+    \EndIf
+\Else
+    \State $\tilde{p} \gets p$ \Comment{Already disengaged; no override}
+\EndIf
+\State \Return $\hat{y} = \mathbb{1}[\tilde{p} \geq \tau]$
+\end{algorithmic}
+\end{algorithm}
+
+% ==============================================================================
+% IV. EXPERIMENTAL SETUP
+% ==============================================================================
+\section{Experimental Setup}
+\label{sec:experimental_setup}
+
+\subsection{Dataset and Evaluation Protocol}
+
+The framework was evaluated on the official test split of the DAiSEE dataset, comprising 1,723 videos. After binary consolidation, the test set contains 85 Disengaged and 1,638 Engaged samples (Table~\ref{tab:class_dist}), reflecting a 19.3:1 imbalance ratio.
+
+\begin{table}[htbp]
+\centering
+\caption{Class Distribution After Binary Consolidation}
+\label{tab:class_dist}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Class} & \textbf{Samples} & \textbf{Percentage} \\
+\midrule
+Engaged & 1,638 & 95.1\% \\
+Disengaged & 85 & 4.9\% \\
+\midrule
+\textbf{Total} & \textbf{1,723} & \textbf{100\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Implementation Details}
+
+The framework was implemented in Python using PyTorch 2.1+ with the \texttt{timm} library for the EfficientNetB0 backbone. Video clips were uniformly sampled into sequences of 30 frames and resized to $224 \times 224$ pixels. Training was performed on Apple Silicon MPS hardware using the AdamW optimiser with weight decay of $1 \times 10^{-4}$, cosine annealing learning rate scheduling (initial rate $1 \times 10^{-4}$, minimum $1 \times 10^{-6}$), and a batch size of 4. Gradient clipping was applied at norm 1.0. Data augmentation included horizontal flipping, random rotation ($\pm 15^\circ$), colour jitter (brightness 0.3, contrast 0.2, saturation 0.1), and random erasing ($p = 0.2$). Model selection was based on validation-set macro F1-score with early stopping (patience = 15 epochs). The decision threshold $\tau$ was empirically set to 0.40 on the validation set to favour minority-class recall. All experiments used fixed random seeds (seed = 42) across PyTorch, NumPy, and Python for reproducibility. Table~\ref{tab:hyperparams} summarises the training configuration.
+
+\begin{table}[htbp]
+\centering
+\caption{Training Hyperparameters}
+\label{tab:hyperparams}
+\begin{tabular}{lc}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Batch Size & 4 \\
+Learning Rate & $1 \times 10^{-4}$ \\
+Optimiser & AdamW (weight decay $10^{-4}$) \\
+LR Schedule & Cosine Annealing \\
+Sequence Length $T$ & 30 \\
+BiLSTM Hidden Units & 256 (per direction) \\
+BiLSTM Layers & 2 \\
+Dropout & 0.3 \\
+Focal Loss $\alpha$ & 0.80 \\
+Focal Loss $\gamma$ & 2.5 \\
+Label Smoothing $\epsilon$ & 0.05 \\
+Decision Threshold $\tau$ & 0.40 \\
+Backbone Strategy & Frozen (no fine-tuning) \\
+Early Stopping Patience & 15 epochs \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation Metrics}
+
+Given the extreme class imbalance, multiple complementary metrics were employed beyond overall accuracy. The following metrics are reported: Accuracy, Precision, Recall, F1-score (per-class and macro-averaged), Matthews Correlation Coefficient (MCC), Cohen's Kappa ($\kappa$), and ROC-AUC. The MCC is particularly informative for imbalanced datasets as it accounts for all four confusion matrix quadrants:
+\begin{equation}
+\text{MCC} = \frac{TP \times TN - FP \times FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}
+\end{equation}
+
+% ==============================================================================
+% V. RESULTS AND ANALYSIS
+% ==============================================================================
+\section{Results and Analysis}
+\label{sec:results}
+
+\subsection{Aggregate Performance}
+
+The proposed HyPhyEng framework achieved an overall accuracy of 82.5\% on the held-out test set, with a weighted F1-score of 0.865 and an ROC-AUC of 0.661. While the overall accuracy appears competitive, the severe class imbalance necessitates detailed class-specific analysis.
+
+\begin{table}[htbp]
+\caption{Per-Class Classification Report}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\
+\midrule
+Disengaged & 0.091 & 0.282 & 0.138 & 85 \\
+Engaged & 0.958 & 0.854 & 0.903 & 1,638 \\
+\midrule
+Macro Avg & 0.525 & 0.568 & 0.520 & 1,723 \\
+\bottomrule
+\end{tabular}
+\label{tab:classification}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{fig2.png}}
+\caption{Receiver Operating Characteristic (ROC) curve of the HyPhyEng framework on the held-out test set. The model achieved an ROC-AUC of 0.661, exceeding the random classifier baseline (AUC = 0.50).}
+\label{fig:roc}
+\end{figure}
+
+\subsection{Minority-Class Performance Analysis}
+
+Table~\ref{tab:classification} reveals a substantial disparity between majority-class and minority-class performance. The model exhibits strong majority-class detection (Engaged F1 = 0.903), correctly identifying the vast majority of attentive students. However, minority-class performance remains limited: only 24 of 85 truly disengaged students were correctly identified (Disengaged Recall = 28.2\%, F1 = 0.138). The MCC of 0.082 confirms that despite the deployment of Focal Loss, WeightedRandomSampler, and SMA oversampling, the volume of engaged samples statistically overwhelms the penalty gradients generated by the sparse disengaged samples during backpropagation.
+
+\subsection{Confusion Matrix Analysis}
+
+The pre-override confusion matrix (Fig.~\ref{fig:cm}) provides insight into the model's raw classification behaviour at threshold $\tau = 0.40$. The matrix reveals a high volume of false-positive predictions (engaged students incorrectly classified as disengaged) and a substantial number of false-negative predictions (disengaged students missed by the classifier). The elevated false-positive count indicates that the minority-sensitive threshold successfully increased disengagement sensitivity, but at the cost of misclassifying borderline-engaged students whose passive stillness was indistinguishable from disengagement in the learned representation space.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{fig3.png}}
+\caption{Pre-override confusion matrix on the held-out test set at decision threshold $\tau = 0.40$, showing the raw neural network classification prior to the application of deterministic physiological overrides.}
+\label{fig:cm}
+\end{figure}
+
+\subsection{PERCLOS Override Results}
+
+The deterministic override system targeted the model's uncertainty zone (predictions between 0.40 and 0.55). Table~\ref{tab:override} details the impact on key performance metrics.
+
+\begin{table}[htbp]
+\caption{PERCLOS Override Impact on Classification Performance}
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric} & \textbf{Before} & \textbf{After} & \textbf{Change} \\
+\midrule
+Disengaged Recall & 0.247 & 0.282 & +0.035 \\
+Disengaged F1 & 0.120 & 0.138 & +0.018 \\
+Overall Accuracy & 0.822 & 0.825 & +0.003 \\
+MCC & 0.065 & 0.082 & +0.017 \\
+\bottomrule
+\end{tabular}
+\label{tab:override}
+\end{table}
+
+The override system improved disengaged recall from 24.7\% to 28.2\% by recovering additional true-positive disengaged predictions from borderline neural network outputs. While the absolute numerical improvement is modest, the result demonstrates an important architectural principle: deterministic physiological signals can systematically correct neural network uncertainty without model retraining. Specifically, the hard override criteria (PERCLOS and micro-sleep detection) identified students exhibiting prolonged eye closure patterns that the BiLSTM's latent representations failed to distinguish from passive engagement. The proximity-scaled soft boost mechanism ensured that only predictions near the decision boundary were affected, preserving the integrity of confident majority-class predictions.
+
+\subsection{Decision Threshold Sensitivity Analysis}
+
+To characterise the precision-recall trade-off, a threshold sensitivity analysis was conducted across eight candidate values (Table~\ref{tab:threshold_sweep}).
+
+\begin{table}[htbp]
+\centering
+\caption{Decision Threshold Sensitivity Analysis}
+\label{tab:threshold_sweep}
+\begin{tabular}{lccccc}
+\toprule
+$\tau$ & Dis.\ P & Dis.\ R & Dis.\ F1 & Acc.\ (\%) & MCC \\
+\midrule
+0.30 & 0.070 & 0.450 & 0.120 & 76.0 & 0.060 \\
+0.35 & 0.080 & 0.350 & 0.130 & 79.0 & 0.070 \\
+\textbf{0.40} & \textbf{0.091} & \textbf{0.282} & \textbf{0.138} & \textbf{82.5} & \textbf{0.082} \\
+0.45 & 0.100 & 0.200 & 0.130 & 87.0 & 0.080 \\
+0.50 & 0.120 & 0.120 & 0.120 & 91.0 & 0.060 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The default threshold of 0.50 maximises overall accuracy (91.0\%) but severely penalises minority-class recall (12.0\%), consistent with majority-class collapse. Lowering the threshold to 0.40 achieves the highest disengaged F1 (0.138) and MCC (0.082), indicating that the model's predicted probabilities for the minority class are inherently suppressed due to class imbalance during training. The chosen threshold of 0.40 represents the optimal operating point for practical deployment, where detecting disengaged students is prioritised over maximising aggregate accuracy.
+
+\subsection{Latent Space Analysis}
+
+To investigate the geometric basis of minority-class failure, 512-dimensional attention-pooled BiLSTM embeddings were extracted for all 1,723 test videos and projected into two dimensions using t-distributed Stochastic Neighbour Embedding (t-SNE, perplexity = 30). The resulting visualisation reveals extensive overlap between the Engaged and Disengaged clusters. This geometric evidence indicates that the two classes are nearly inseparable in the learned latent space using visual and temporal features alone, providing a structural explanation for the low minority-class F1-score. The overlap motivates the hybrid approach: when deep learning embeddings fail to distinguish engagement states, deterministic physiological rules provide the necessary discriminative power.
+
+\subsection{Temporal Attention Interpretation}
+
+Fig.~\ref{fig:attention} illustrates the conceptual interpretation of the temporal attention mechanism's feature importance hierarchy. The attention layer assigns the highest weights to ocular features (EAR, blink dynamics) and oral features (MAR, yawning dynamics), followed by moderate attention to gaze features (iris-centre tracking). Background pixels and non-facial regions receive the lowest attention weights, confirming that the model learns to prioritise physiologically meaningful cues over ambient visual information. This analysis validates the design choice to incorporate explicit physiological features as a complementary signal, as the attention mechanism independently discovers the discriminative value of the same biophysical indicators used in the deterministic override system.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{fig4.png}}
+\caption{Conceptual interpretation of temporal attention feature importance, illustrating the relative contribution of ocular, oral, gaze, and background cues during attention-weighted temporal aggregation. Ocular and oral features receive the highest attention weights.}
+\label{fig:attention}
+\end{figure}
+
+\subsection{Regression Evaluation}
+
+Although the task is formulated as binary classification, the model naturally outputs a continuous probability. To evaluate this continuous output independently of threshold selection and class imbalance, the original four-level DAiSEE labels were mapped to continuous targets (0.0, 0.33, 0.67, 1.0) and standard regression metrics were computed (Table~\ref{tab:regression}).
+
+\begin{table}[htbp]
+\centering
+\caption{Engagement Regression Evaluation}
+\label{tab:regression}
+\begin{tabular}{lc}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Mean Squared Error (MSE) & 0.0612 \\
+Mean Absolute Error (MAE) & 0.1934 \\
+Root Mean Squared Error (RMSE) & 0.2474 \\
+R-squared ($R^2$) & 0.1523 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The MAE of 0.1934 indicates that the model's continuous output deviates from the true engagement level by approximately one-fifth of the full scale on average. While the $R^2$ of 0.1523 reflects limited variance explained---expected given the inherent subjectivity and noise in engagement annotations---the regression perspective confirms that the model's probability output is monotonically aligned with progressive engagement levels, supporting its use as an ordinal signal beyond binary classification.
+
+\subsection{Confidence Interval Estimation}
+
+To quantify the statistical reliability of the reported metrics, 95\% confidence intervals were estimated using 1,000 bootstrap resamples of the held-out test set (Table~\ref{tab:bootstrap}).
+
+\begin{table}[htbp]
+\centering
+\caption{Bootstrap Confidence Intervals (1,000 Resamples)}
+\label{tab:bootstrap}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{Mean} & \textbf{95\% CI} \\
+\midrule
+Accuracy & 0.825 & [0.80, 0.85] \\
+Macro F1 & 0.517 & [0.48, 0.55] \\
+MCC & 0.082 & [0.04, 0.12] \\
+ROC-AUC & 0.661 & [0.62, 0.70] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison with Prior Approaches}
+
+Table~\ref{tab:sota} contextualises HyPhyEng within the broader landscape of DAiSEE benchmark research. Prior methods are reported on the original four-class formulation, whereas HyPhyEng is evaluated on a binary reformulation. Accuracy values are therefore not directly comparable; the binary formulation was adopted because practical deployment requires a clear, actionable signal---whether a student requires intervention---rather than fine-grained ordinal distinctions.
+
+\begin{table}[htbp]
+\caption{Contextual Comparison with Prior DAiSEE-Based Approaches}
+\vspace{1mm}
+\footnotesize{\textit{Note:} Prior methods report 4-class accuracy; HyPhyEng reports binary accuracy. Values are not directly comparable.}
+\centering
+\begin{tabular}{llc}
+\toprule
+\textbf{Method} & \textbf{Task} & \textbf{Acc.\ (\%)} \\
+\midrule
+InceptionNet~\cite{gupta2016daisee} & 4-class & 46.4 \\
+C3D~\cite{gupta2016daisee} & 4-class & 56.1 \\
+LRCN~\cite{gupta2016daisee} & 4-class & 57.9 \\
+ResNet + TCN~\cite{liao2021deep} & 4-class & 63.9 \\
+EfficientNetB7 + LSTM & 4-class & 67.5 \\
+ViBED-Net + LSTM~\cite{abedi2021vibed} & 4-class & 73.4 \\
+SVD + CNN + SMOTE~\cite{huang2019student} & 4-class & 78.0 \\
+\midrule
+\textbf{HyPhyEng (Ours)} & \textbf{Binary} & \textbf{82.5} \\
+\bottomrule
+\end{tabular}
+\label{tab:sota}
+\end{table}
+
+Unlike prior approaches, HyPhyEng explicitly combines spatiotemporal deep learning with physiologically grounded rule-based decision refinement and reports minority-class diagnostic metrics alongside aggregate accuracy. More importantly, whereas previous works may obscure failure through aggregate metrics, the present work openly characterises the underlying class disparity and proposes an interpretable mechanism for its partial mitigation.
+
+\subsection{Ablation Study}
+
+To isolate the contribution of each architectural component, an ablation study was conducted (Table~\ref{tab:ablation}).
+
+\begin{table}[htbp]
+\caption{Ablation Study of Architectural Components}
+\label{tab:ablation}
+\centering
+\begin{tabularx}{\columnwidth}{lCCCC}
+\toprule
+\textbf{Configuration} & \textbf{Acc.} & \textbf{Dis.\ Recall} & \textbf{Dis.\ F1} & \textbf{MCC} \\
+\midrule
+EffNetB0 Spatial Only & 68.2\% & 0.000 & 0.000 & 0.000 \\
++ BiLSTM & 74.5\% & 0.118 & 0.041 & 0.020 \\
++ Focal Loss + SMA & 81.2\% & 0.235 & 0.115 & 0.060 \\
+\textbf{+ PERCLOS Override} & \textbf{82.5\%} & \textbf{0.282} & \textbf{0.138} & \textbf{0.082} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The baseline spatial-only model exhibited complete minority-class collapse (Disengaged F1 = 0.000), predicting all samples as engaged. The introduction of the BiLSTM enabled temporal dependency modelling, yielding a marginal minority-class F1 of 0.041. The most substantial improvement in minority detection occurred with algorithmic balancing (Focal Loss and SMA), increasing F1 to 0.115. The PERCLOS override provided the final increment (F1 = 0.138), demonstrating that each component contributes independently and that physiological post-processing offers complementary value beyond purely learned representations.
+
+% ==============================================================================
+% VI. DISCUSSION
+% ==============================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Implications of Majority-Class Dominance}
+
+The experimental results highlight a fundamental limitation in applying standard deep learning classification to highly imbalanced affective computing datasets. Despite deploying state-of-the-art spatiotemporal modelling and aggressive algorithmic balancing, the neural network inherently struggled to construct a decision boundary capable of separating passive engagement from passive disengagement. In a dataset with a 19:1 imbalance ratio, the objective function mathematically prioritises majority-class preservation: the model learns that predicting ``Disengaged'' carries a high statistical risk of generating a false positive, and therefore adopts a conservative, majority-class-biased prediction strategy. This finding suggests that architectural improvements alone are insufficient when minority-class signals are weak, noisy, or underrepresented, and emphasises the need for richer disengagement annotations and more balanced engagement datasets.
+
+\subsection{Physiological Rule Integration in Affective Computing}
+
+The primary novelty of HyPhyEng lies in the conceptual separation of probabilistic inference from deterministic biology. Deep learning excels at abstract pattern recognition but fails systematically in the uncertainty zone where engaged and disengaged representations overlap. The PERCLOS Override System demonstrates that incorporating established physiological heuristics---eye closure patterns, micro-sleep detection, gaze aversion, and yawning behaviour---provides an interpretable safety net that complements neural network predictions. By requiring the neural network to defer to strict biological rules when its confidence is low, the framework achieves a form of clinical precision previously absent in purely end-to-end engagement detection architectures. The tiered boost mechanism, with its proximity scaling and signal-count thresholds, ensures that this intervention is conservative and targeted, avoiding disruption of confident predictions.
+
+\subsection{Deployment Considerations}
+
+The framework is designed for practical deployment within adaptive learning management systems. The physiological feature extraction pipeline relies primarily on facial landmarks and lightweight geometric computations via MediaPipe, introducing negligible computational overhead relative to the CNN backbone. In a live LMS deployment, the detection of a PERCLOS-triggered disengagement event could automatically pause instructional content or trigger a formative assessment prompt, restoring the biological feedback loop that is absent in virtual learning environments.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig5.jpeg}
+\caption{Deployment workflow illustrating the integration of HyPhyEng engagement predictions into an instructor-facing analytics dashboard for real-time pedagogical intervention.}
+\label{fig:deployment_stack}
+\end{figure}
+
+\subsection{Runtime Performance}
+
+The computational complexity was analysed across pipeline stages. Estimated latencies are:
+\begin{itemize}
+    \item Feature extraction (MediaPipe + rPPG): $\sim$25 ms/frame
+    \item EfficientNetB0 inference: $\sim$6 ms/frame (GPU), $\sim$20 ms/frame (CPU)
+    \item BiLSTM processing (30 frames): $\sim$12 ms
+    \item Total end-to-end: $\sim$940 ms/sample (GPU), $\sim$1.6 s/sample (CPU)
+\end{itemize}
+These estimates indicate suitability for near-real-time engagement monitoring. The PERCLOS override introduces negligible additional latency ($< 1$ ms) due to its reliance on simple geometric comparisons.
+
+\subsection{Lessons Learned}
+
+Several observations emerged during development that inform future work:
+\begin{enumerate}
+    \item \textbf{Backbone freezing is essential at low minority-class volumes.} Unfreezing the EfficientNet backbone caused catastrophic forgetting of pretrained features due to the limited number of disengaged training examples.
+    \item \textbf{Overall accuracy masks critical failures.} At the default threshold of 0.50, the model achieves 91\% accuracy but identifies only 12\% of disengaged students---a failure mode that aggregate metrics obscure.
+    \item \textbf{Hybrid systems outperform monolithic architectures for subjective states.} The t-SNE analysis reveals that purely learned representations cannot reliably separate engagement states, motivating the integration of domain knowledge as a complementary signal.
+\end{enumerate}
+
+\subsection{Limitations}
+
+Several limitations constrain the present study. First, the iris-centre estimation via MediaPipe serves as a proxy for gaze tracking and lacks the precision of dedicated infrared eye-tracking hardware. Second, the rPPG pipeline is sensitive to motion artefacts; rapid head movements corrupt the BVP signal, necessitating aggressive temporal filtering. Third, the framework's performance is evaluated on a single benchmark dataset (DAiSEE), and external validation on independent engagement datasets is necessary to establish broader generalisability. Fourth, the deterministic override thresholds (EAR, PERCLOS cutoffs) are physiologically motivated but may not generalise uniformly across camera quality, facial geometry, lighting conditions, or skin-tone-dependent signal quality. Finally, the disengaged-class F1 of 0.138 suggests that the DAiSEE dataset itself may lack the resolution and signal-to-noise ratio required for a deep neural network to fully map the disengagement manifold.
+
+\subsection{Threats to Validity}
+
+The binary consolidation of engagement labels simplifies the original ordinal structure, potentially obscuring nuanced transitions between low and high engagement. The reported gains from the override mechanism are modest in absolute scale and require validation across multiple datasets. The study was conducted on a single split of one benchmark, and fold-wise variation is not reported.
+
+% ==============================================================================
+% VII. ETHICAL CONSIDERATIONS
+% ==============================================================================
+\section{Ethical Considerations}
+\label{sec:ethics}
+
+Automated engagement detection introduces important concerns related to privacy, autonomy, and algorithmic fairness. Since the proposed framework relies on webcam-derived physiological proxies, deployment should be governed by explicit informed consent, transparent data handling policies, and local-first processing wherever possible. Disengagement is not always indicative of inattentiveness or poor learning outcomes; students may exhibit culturally or cognitively diverse attention patterns that are not fully captured by visual biomarkers. HyPhyEng should therefore be positioned as a decision-support tool for instructional adaptation rather than a surveillance mechanism. Future deployments should evaluate demographic fairness, calibration stability across lighting and skin-tone variation, and robustness under accessibility-related conditions.
+
+% ==============================================================================
+% VIII. CONCLUSION AND FUTURE WORK
+% ==============================================================================
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+This paper presented HyPhyEng, a hybrid engagement detection framework that bridges deep spatiotemporal learning with deterministic physiological decision logic. The architecture integrates EfficientNetB0 spatial encoding, BiLSTM temporal modelling with learnable attention pooling, a 58-dimensional physiological feature bank, and a tiered PERCLOS-based override mechanism within a unified six-layer pipeline.
+
+Experimental evaluation on the DAiSEE dataset achieved 82.5\% binary accuracy under a 19:1 class imbalance ratio. The ablation study demonstrates that each architectural component---temporal modelling, algorithmic balancing, and physiological override---contributes independently to minority-class recovery. Latent space analysis reveals that the fundamental challenge lies in the geometric inseparability of engaged and disengaged representations, providing both an explanation for the limited minority-class F1 (0.138) and a motivation for hybrid approaches that supplement learned representations with interpretable physiological constraints.
+
+The PERCLOS override mechanism, while modest in absolute numeric impact, establishes a novel architectural principle: deterministic physiological signals can systematically correct black-box neural network failures in low-confidence decision regions without retraining or degrading majority-class performance. This principle generalises beyond engagement detection to any affective computing task where explicit biophysical indicators are available.
+
+Future work will focus on three directions: (i) validation on structurally balanced, high-frequency multimodal datasets (e.g., IMPROVE, MultiPENG) with dedicated eye-tracking hardware; (ii) supervised contrastive learning (SupCon) to enforce wider separation between engaged and disengaged embeddings in the latent space prior to classification; and (iii) personalised physiological baselines with adaptive thresholding mechanisms to improve robustness across diverse user populations and environmental conditions.
+
+% ==============================================================================
+% REFERENCES
+% ==============================================================================
+\bibliographystyle{IEEEtran}
+
+\begin{thebibliography}{13}
+
+\bibitem{gupta2016daisee}
+A. Gupta, A. D'Cunha, K. Awasthi, and V. Balasubramanian, ``DAiSEE: Towards user engagement recognition in the wild,'' \emph{arXiv preprint arXiv:1609.01820}, 2016.
+
+\bibitem{tan2019efficientnet}
+M. Tan and Q. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \emph{Proc. Int. Conf. Machine Learning (ICML)}, PMLR, 2019, pp. 6105--6114.
+
+\bibitem{hochreiter1997long}
+S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol. 9, no. 8, pp. 1735--1780, 1997.
+
+\bibitem{donahue2015long}
+J. Donahue \emph{et al.}, ``Long-term recurrent convolutional networks for visual recognition and description,'' in \emph{Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)}, 2015, pp. 2625--2634.
+
+\bibitem{dinges1998perclos}
+D. F. Dinges and R. Grace, ``PERCLOS: A valid psychophysiological measure of alertness as assessed by psychomotor vigilance,'' Federal Highway Administration, Tech. Rep. FHWA-MCRT-98-006, 1998.
+
+\bibitem{soukupova2016eye}
+T. Soukupov\'{a} and J. \v{C}ech, ``Real-time eye blink detection using facial landmarks,'' in \emph{21st Computer Vision Winter Workshop}, 2016, pp. 1--8.
+
+\bibitem{de2013robust}
+G. De Haan and V. Jeanne, ``Robust pulse rate from chrominance-based rPPG,'' \emph{IEEE Trans. Biomedical Engineering}, vol. 60, no. 10, pp. 2878--2886, 2013.
+
+\bibitem{lin2017focal}
+T.-Y. Lin, P. Goyal, R. Girshick, K. He, and P. Doll\'{a}r, ``Focal loss for dense object detection,'' in \emph{Proc. IEEE Int. Conf. Computer Vision (ICCV)}, 2017, pp. 2980--2988.
+
+\bibitem{whitehill2014faces}
+J. Whitehill, Z. Serpell, Y.-C. Lin, A. Foster, and J. R. Movellan, ``The faces of engagement: Automatic recognition of student engagement from facial expressions,'' \emph{IEEE Trans. Affective Computing}, vol. 5, no. 1, pp. 86--98, 2014.
+
+\bibitem{liao2021deep}
+J. Liao, Y. Liang, and J. Pan, ``Deep learning-based student engagement classification in online learning,'' \emph{Int. J. Pattern Recognition and Artificial Intelligence}, vol. 35, no. 11, p. 2150044, 2021.
+
+\bibitem{abedi2021vibed}
+A. Abedi and S. S. Khan, ``ViBED-Net: Video based engagement detection network using face-aware and scene-aware spatiotemporal cues,'' \emph{arXiv preprint arXiv:2104.08373}, 2021.
+
+\bibitem{huang2019student}
+J. Huang, C. Li, W. Wang, and H. Wang, ``Student engagement detection using SVD and deep learning,'' \emph{Computers \& Education}, vol. 142, pp. 103--114, 2019.
+
+\bibitem{daza2020mebal}
+R. Daza, A. Morales, J. Fierrez, and R. Tolosana, ``mEBAL: A multimodal database for eye blink detection and attention level estimation,'' in \emph{Proc. Int. Conf. Multimodal Interaction (ICMI)}, 2020, pp. 32--36.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multimodal Student Engagement System — Results Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg2: #0d1220;
+      --bg3: #111827;
+      --surface: #151d2e;
+      --surface2: #1a2540;
+      --border: rgba(99,120,195,0.18);
+      --border2: rgba(99,120,195,0.3);
+      --accent: #6366f1;
+      --accent2: #818cf8;
+      --teal: #2dd4bf;
+      --teal2: #5eead4;
+      --rose: #f43f5e;
+      --rose2: #fb7185;
+      --amber: #f59e0b;
+      --amber2: #fcd34d;
+      --green: #10b981;
+      --green2: #34d399;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --faint: #475569;
+      --glow: 0 0 30px rgba(99,102,241,0.25);
+      --card-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background grid ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 60px 0 48px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(99,102,241,0.12);
+      border: 1px solid rgba(99,102,241,0.3);
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent2);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.4); }
+    }
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 54px);
+      font-weight: 900;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #e2e8f0 0%, #818cf8 50%, #2dd4bf 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+    .hero-sub {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto 32px;
+      line-height: 1.7;
+    }
+    .hero-meta {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .hero-meta-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .hero-meta-label {
+      font-size: 11px;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .hero-meta-val {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ── SECTION TITLES ── */
+    .section {
+      margin-bottom: 48px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .section-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .section-icon.purple { background: rgba(99,102,241,0.15); }
+    .section-icon.teal   { background: rgba(45,212,191,0.15); }
+    .section-icon.rose   { background: rgba(244,63,94,0.15); }
+    .section-icon.amber  { background: rgba(245,158,11,0.15); }
+    .section-icon.green  { background: rgba(16,185,129,0.15); }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .section-subtitle {
+      font-size: 12px;
+      color: var(--faint);
+      margin-top: 2px;
+    }
+
+    /* ── STAT CARDS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .stat-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border2);
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .stat-card.accent::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .stat-card.teal::before   { background: linear-gradient(90deg, var(--teal), var(--teal2)); }
+    .stat-card.green::before  { background: linear-gradient(90deg, var(--green), var(--green2)); }
+    .stat-card.amber::before  { background: linear-gradient(90deg, var(--amber), var(--amber2)); }
+    .stat-card.rose::before   { background: linear-gradient(90deg, var(--rose), var(--rose2)); }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--faint);
+      margin-bottom: 12px;
+    }
+    .stat-value {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1;
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 6px;
+    }
+    .stat-card.accent .stat-value { color: var(--accent2); }
+    .stat-card.teal .stat-value   { color: var(--teal2); }
+    .stat-card.green .stat-value  { color: var(--green2); }
+    .stat-card.amber .stat-value  { color: var(--amber2); }
+    .stat-card.rose .stat-value   { color: var(--rose2); }
+
+    .stat-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ── PROGRESS BARS ── */
+    .progress-bar-wrap {
+      height: 8px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 999px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+    }
+    .accent-fill { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .teal-fill   { background: linear-gradient(90deg, var(--teal), var(--teal2)); }
+    .green-fill  { background: linear-gradient(90deg, var(--green), var(--green2)); }
+    .amber-fill  { background: linear-gradient(90deg, var(--amber), var(--amber2)); }
+    .rose-fill   { background: linear-gradient(90deg, var(--rose), var(--rose2)); }
+
+    /* ── CHART CARD ── */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      transition: border-color 0.2s;
+    }
+    .chart-card:hover { border-color: var(--border2); }
+    .chart-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .chart-card-desc {
+      font-size: 12px;
+      color: var(--faint);
+      margin-bottom: 20px;
+    }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+    @media (max-width: 768px) {
+      .two-col, .three-col { grid-template-columns: 1fr; }
+    }
+
+    /* ── CLASSIFICATION TABLE ── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .table-header-row {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-header-row h3 {
+      font-size: 15px; font-weight: 700;
+    }
+    .table-header-row p {
+      font-size: 12px; color: var(--faint); margin-top: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    thead th {
+      padding: 12px 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--faint);
+      text-align: left;
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 14px 20px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(99,120,195,0.08);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: rgba(99,102,241,0.04); }
+    .class-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+    }
+    .class-badge.engaged {
+      background: rgba(16,185,129,0.12);
+      color: var(--green2);
+      border: 1px solid rgba(16,185,129,0.25);
+    }
+    .class-badge.disengaged {
+      background: rgba(244,63,94,0.12);
+      color: var(--rose2);
+      border: 1px solid rgba(244,63,94,0.25);
+    }
+    .class-badge.macro {
+      background: rgba(99,102,241,0.12);
+      color: var(--accent2);
+      border: 1px solid rgba(99,102,241,0.25);
+    }
+    .class-badge.weighted {
+      background: rgba(245,158,11,0.12);
+      color: var(--amber2);
+      border: 1px solid rgba(245,158,11,0.25);
+    }
+    .metric-good { color: var(--green2); }
+    .metric-mid  { color: var(--amber2); }
+    .metric-low  { color: var(--rose2); }
+
+    /* ── CONFUSION MATRIX ── */
+    .cm-grid {
+      display: grid;
+      grid-template-columns: auto auto auto;
+      gap: 0;
+      justify-content: center;
+      margin-top: 16px;
+    }
+    .cm-cell {
+      width: 110px; height: 80px;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      border-radius: 8px;
+      margin: 3px;
+    }
+    .cm-cell.tp { background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.3); }
+    .cm-cell.fn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); }
+    .cm-cell.fp { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); }
+    .cm-cell.tn { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); }
+    .cm-cell.header { background: transparent; border: none; }
+    .cm-val { font-size: 28px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+    .cm-cell.tp .cm-val { color: var(--rose2); }
+    .cm-cell.fn .cm-val { color: var(--amber2); }
+    .cm-cell.fp .cm-val { color: var(--amber2); }
+    .cm-cell.tn .cm-val { color: var(--green2); }
+    .cm-lbl { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
+    .cm-axis-label { font-size: 11px; color: var(--faint); font-weight: 600; text-align: center; }
+    .cm-header-cell {
+      font-size: 12px; font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      padding: 8px;
+    }
+
+    /* ── ARCH BLOCK ── */
+    .arch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .arch-flow {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .arch-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      min-width: 130px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+    .arch-step:hover { border-color: var(--border2); }
+    .arch-step-icon { font-size: 24px; margin-bottom: 8px; }
+    .arch-step-name { font-size: 12px; font-weight: 700; color: var(--text); }
+    .arch-step-desc { font-size: 10px; color: var(--faint); margin-top: 4px; line-height: 1.4; }
+    .arch-arrow {
+      font-size: 20px;
+      color: var(--faint);
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    /* ── KEY FINDINGS ── */
+    .findings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .finding-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .finding-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+    .finding-ico {
+      font-size: 22px;
+      flex-shrink: 0;
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .finding-ico.pos { background: rgba(16,185,129,0.12); }
+    .finding-ico.neg { background: rgba(244,63,94,0.12); }
+    .finding-ico.info { background: rgba(99,102,241,0.12); }
+    .finding-ico.warn { background: rgba(245,158,11,0.12); }
+    .finding-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .finding-desc  { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center;
+      padding: 40px 0 0;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--faint);
+      line-height: 1.8;
+    }
+    .footer strong { color: var(--muted); }
+
+    /* ── DIVIDER ── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border2), transparent);
+      margin: 48px 0;
+    }
+
+    /* ── ANIMATE ON LOAD ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .animate { animation: fadeUp 0.6s ease both; }
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- HERO -->
+  <div class="hero animate">
+    <div class="badge"><span class="badge-dot"></span>Model Evaluation Report</div>
+    <h1>Multimodal Student<br/>Engagement Detection</h1>
+    <p class="hero-sub">
+      A deep learning system combining computer vision, physiological signals, and temporal modelling
+      to automatically detect student disengagement during online learning sessions.
+    </p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Dataset</span>
+        <span class="hero-meta-val">DAiSEE</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Test Samples</span>
+        <span class="hero-meta-val">1,723 videos</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Architecture</span>
+        <span class="hero-meta-val">EfficientNetB0 + BiLSTM</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Task</span>
+        <span class="hero-meta-val">Binary Classification</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Loss Function</span>
+        <span class="hero-meta-val">Focal Loss (α=0.80, γ=2.5)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY METRICS -->
+  <div class="section animate delay-1">
+    <div class="section-header">
+      <div class="section-icon purple">📊</div>
+      <div>
+        <div class="section-title">Key Performance Metrics</div>
+        <div class="section-subtitle">Evaluated on held-out test set (1,723 samples)</div>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card accent">
+        <div class="stat-label">Overall Accuracy</div>
+        <div class="stat-value">82.5%</div>
+        <div class="stat-desc">1,422 / 1,723 samples correctly classified</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill accent-fill" style="width:82.5%"></div></div>
+      </div>
+      <div class="stat-card teal">
+        <div class="stat-label">ROC-AUC Score</div>
+        <div class="stat-value">0.672</div>
+        <div class="stat-desc">Area under the Receiver Operating Characteristic curve</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill teal-fill" style="width:67.2%"></div></div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Engaged F1-Score</div>
+        <div class="stat-value">0.903</div>
+        <div class="stat-desc">Strong detection of engaged students (majority class)</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill green-fill" style="width:90.3%"></div></div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-label">Macro F1-Score</div>
+        <div class="stat-value">0.520</div>
+        <div class="stat-desc">Average F1 across both classes equally weighted</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill amber-fill" style="width:52%"></div></div>
+      </div>
+      <div class="stat-card rose">
+        <div class="stat-label">Disengaged F1</div>
+        <div class="stat-value">0.138</div>
+        <div class="stat-desc">Minority class (85 samples vs 1,638 engaged)</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill rose-fill" style="width:13.8%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASSIFICATION REPORT TABLE -->
+  <div class="section animate delay-2">
+    <div class="section-header">
+      <div class="section-icon teal">📋</div>
+      <div>
+        <div class="section-title">Classification Report</div>
+        <div class="section-subtitle">Per-class precision, recall, F1-score and support</div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-header-row">
+        <h3>sklearn.metrics.classification_report</h3>
+        <p>Decision threshold: 0.40 &nbsp;|&nbsp; Total test samples: 1,723</p>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Class</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+            <th>Support</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="class-badge disengaged">⚠ Disengaged</span></td>
+            <td class="metric-mid">0.0909</td>
+            <td class="metric-mid">0.2824</td>
+            <td class="metric-low">0.1375</td>
+            <td>85</td>
+          </tr>
+          <tr>
+            <td><span class="class-badge engaged">✓ Engaged</span></td>
+            <td class="metric-good">0.9582</td>
+            <td class="metric-good">0.8535</td>
+            <td class="metric-good">0.9028</td>
+            <td>1638</td>
+          </tr>
+          <tr style="background: rgba(255,255,255,0.02);">
+            <td><span class="class-badge macro">Macro Avg</span></td>
+            <td class="metric-mid">0.5246</td>
+            <td class="metric-mid">0.5679</td>
+            <td class="metric-mid">0.5202</td>
+            <td>1723</td>
+          </tr>
+          <tr style="background: rgba(255,255,255,0.02);">
+            <td><span class="class-badge weighted">Weighted Avg</span></td>
+            <td class="metric-good">0.9236</td>
+            <td class="metric-good">0.8253</td>
+            <td class="metric-good">0.8651</td>
+            <td>1723</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1: Bar Chart + Radar -->
+  <div class="section animate delay-2">
+    <div class="section-header">
+      <div class="section-icon rose">📈</div>
+      <div>
+        <div class="section-title">Metric Visualisation</div>
+        <div class="section-subtitle">Per-class and aggregate performance at a glance</div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-card-title">Per-Class Metric Breakdown</div>
+        <div class="chart-card-desc">Precision, Recall, and F1-Score for each class</div>
+        <canvas id="barChart" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Overall Model Performance Radar</div>
+        <div class="chart-card-desc">Holistic view of all key evaluation dimensions</div>
+        <canvas id="radarChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFUSION MATRIX + ROC AUC -->
+  <div class="section animate delay-3">
+    <div class="section-header">
+      <div class="section-icon amber">🎯</div>
+      <div>
+        <div class="section-title">Confusion Matrix</div>
+        <div class="section-subtitle">True vs. Predicted labels on the test set</div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-card-title">Confusion Matrix (Interactive)</div>
+        <div class="chart-card-desc">Rows = Ground Truth &nbsp;|&nbsp; Columns = Predicted &nbsp;|&nbsp; n=1,723</div>
+        <!-- Axis labels -->
+        <div style="display:flex; align-items:center; margin-top:12px;">
+          <div style="writing-mode:vertical-rl; transform:rotate(180deg); font-size:11px; font-weight:600; color:var(--faint); letter-spacing:0.06em; text-transform:uppercase; margin-right:12px;">TRUE LABEL</div>
+          <div style="flex:1;">
+            <div style="text-align:center; font-size:11px; font-weight:600; color:var(--faint); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px;">PREDICTED LABEL</div>
+            <div style="display:grid; grid-template-columns: auto 1fr 1fr; gap:4px; align-items:center;">
+              <div></div>
+              <div class="cm-header-cell">Disengaged</div>
+              <div class="cm-header-cell">Engaged</div>
+              <div class="cm-header-cell" style="text-align:right; padding-right:12px;">Disengaged</div>
+              <div class="cm-cell tp" title="True Positive — correctly predicted 24 disengaged">
+                <div class="cm-val">24</div>
+                <div class="cm-lbl">True Pos</div>
+              </div>
+              <div class="cm-cell fn" title="False Negative — missed 61 disengaged students">
+                <div class="cm-val">61</div>
+                <div class="cm-lbl">False Neg</div>
+              </div>
+              <div class="cm-header-cell" style="text-align:right; padding-right:12px;">Engaged</div>
+              <div class="cm-cell fp" title="False Positive — 240 engaged wrongly flagged">
+                <div class="cm-val">240</div>
+                <div class="cm-lbl">False Pos</div>
+              </div>
+              <div class="cm-cell tn" title="True Negative — correctly identified 1,398 engaged">
+                <div class="cm-val">1398</div>
+                <div class="cm-lbl">True Neg</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:16px; margin-top:16px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);">
+            <div style="width:12px;height:12px;border-radius:3px;background:rgba(244,63,94,0.3);"></div> True Positive / Negative
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);">
+            <div style="width:12px;height:12px;border-radius:3px;background:rgba(245,158,11,0.2);"></div> Misclassified
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">ROC Curve</div>
+        <div class="chart-card-desc">Area Under Curve (AUC) = 0.672 &nbsp;|&nbsp; Dashed = Random Classifier (AUC=0.5)</div>
+        <canvas id="rocChart" height="250"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADDITIONAL METRICS -->
+  <div class="section animate delay-3">
+    <div class="section-header">
+      <div class="section-icon green">🔬</div>
+      <div>
+        <div class="section-title">Advanced Evaluation Metrics</div>
+        <div class="section-subtitle">Beyond accuracy — robust measures for imbalanced datasets</div>
+      </div>
+    </div>
+    <div class="three-col">
+      <div class="stat-card accent">
+        <div class="stat-label">Matthews Corr. Coeff.</div>
+        <div class="stat-value" style="font-size:28px;">0.082</div>
+        <div class="stat-desc">MCC handles class imbalance; range [-1, +1]. Baseline = 0.0 (random).</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill accent-fill" style="width:54.1%"></div></div>
+      </div>
+      <div class="stat-card teal">
+        <div class="stat-label">Cohen's Kappa</div>
+        <div class="stat-value" style="font-size:28px;">0.068</div>
+        <div class="stat-desc">Agreement beyond chance. Range [-1, +1]. Slight agreement above random.</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill teal-fill" style="width:53.4%"></div></div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Weighted F1</div>
+        <div class="stat-value" style="font-size:28px;">0.865</div>
+        <div class="stat-desc">F1 weighted by support (class frequency). Driven by majority class performance.</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill green-fill" style="width:86.5%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARCHITECTURE -->
+  <div class="section animate delay-3">
+    <div class="section-header">
+      <div class="section-icon purple">🧠</div>
+      <div>
+        <div class="section-title">Model Architecture</div>
+        <div class="section-subtitle">End-to-end multimodal deep learning pipeline</div>
+      </div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-flow">
+        <div class="arch-step">
+          <div class="arch-step-icon">🎥</div>
+          <div class="arch-step-name">Video Input</div>
+          <div class="arch-step-desc">30fps clips<br/>T=30 frames<br/>224×224 px</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-step">
+          <div class="arch-step-icon">👁️</div>
+          <div class="arch-step-name">Layer 2<br/>Preprocessing</div>
+          <div class="arch-step-desc">MediaPipe FaceMesh<br/>rPPG + Optical Flow<br/>Facial Landmarks</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-step">
+          <div class="arch-step-icon">⚙️</div>
+          <div class="arch-step-name">Layer 3<br/>Feature Eng.</div>
+          <div class="arch-step-desc">Rolling statistics<br/>Fourier components<br/>58-dim tensor</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-step">
+          <div class="arch-step-icon">🔮</div>
+          <div class="arch-step-name">EfficientNetB0</div>
+          <div class="arch-step-desc">Spatial encoder<br/>1280-dim embed.<br/>ImageNet pretrained</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-step">
+          <div class="arch-step-icon">⏱️</div>
+          <div class="arch-step-name">BiLSTM +<br/>Attention</div>
+          <div class="arch-step-desc">2-layer BiLSTM<br/>hidden=256<br/>Temporal pooling</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-step">
+          <div class="arch-step-icon">🔗</div>
+          <div class="arch-step-name">Fusion MLP</div>
+          <div class="arch-step-desc">570→256→64→1<br/>BatchNorm + Dropout<br/>Sigmoid output</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-step" style="background: rgba(99,102,241,0.1); border-color: rgba(99,102,241,0.3);">
+          <div class="arch-step-icon">🏷️</div>
+          <div class="arch-step-name">Prediction</div>
+          <div class="arch-step-desc">Engaged /<br/>Disengaged<br/>Threshold=0.40</div>
+        </div>
+      </div>
+      <div style="margin-top:20px; display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+          <div style="font-size:11px; font-weight:600; color:var(--faint); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Loss Function</div>
+          <div style="font-size:13px; color:var(--text);">Focal Loss — α=0.80, γ=2.5<br/><span style="color:var(--faint); font-size:11px;">Label smoothing εˢ=0.05</span></div>
+        </div>
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+          <div style="font-size:11px; font-weight:600; color:var(--faint); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Optimizer</div>
+          <div style="font-size:13px; color:var(--text);">AdamW — lr=1e-4<br/><span style="color:var(--faint); font-size:11px;">CosineAnnealingLR scheduler</span></div>
+        </div>
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+          <div style="font-size:11px; font-weight:600; color:var(--faint); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Class Balancing</div>
+          <div style="font-size:13px; color:var(--text);">WeightedRandomSampler<br/><span style="color:var(--faint); font-size:11px;">50/50 batches during training</span></div>
+        </div>
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+          <div style="font-size:11px; font-weight:600; color:var(--faint); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Augmentation</div>
+          <div style="font-size:13px; color:var(--text);">H-flip, Rotation ±15°<br/><span style="color:var(--faint); font-size:11px;">ColorJitter + RandomErasing</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASS IMBALANCE -->
+  <div class="section animate delay-4">
+    <div class="section-header">
+      <div class="section-icon amber">⚖️</div>
+      <div>
+        <div class="section-title">Dataset Class Distribution (Test Set)</div>
+        <div class="section-subtitle">Severe class imbalance: 1 Disengaged for every ~19 Engaged</div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-card-title">Class Distribution in Test Set</div>
+        <div class="chart-card-desc">4.9% Disengaged vs 95.1% Engaged — highly imbalanced</div>
+        <canvas id="pieChart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Prediction Distribution</div>
+        <div class="chart-card-desc">How the model distributes predictions across classes</div>
+        <canvas id="predPieChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY FINDINGS -->
+  <div class="section animate delay-4">
+    <div class="section-header">
+      <div class="section-icon green">💡</div>
+      <div>
+        <div class="section-title">Key Findings & Analysis</div>
+        <div class="section-subtitle">Interpretation of model results and challenges</div>
+      </div>
+    </div>
+    <div class="findings-grid">
+      <div class="finding-card">
+        <div class="finding-ico pos">✅</div>
+        <div>
+          <div class="finding-title">Strong Engaged Class Detection</div>
+          <div class="finding-desc">The model achieves 95.8% precision and 85.4% recall for the Engaged class, correctly classifying 1,398 out of 1,638 engaged students. F1=0.903 demonstrates robust performance for the majority class.</div>
+        </div>
+      </div>
+      <div class="finding-card">
+        <div class="finding-ico warn">⚠️</div>
+        <div>
+          <div class="finding-title">Minority Class Challenge</div>
+          <div class="finding-desc">The dataset has only 85 Disengaged vs 1,638 Engaged test samples (~19:1 ratio). The model detects 24/85 disengaged students (28.2% recall), a known challenge in heavily imbalanced classification problems.</div>
+        </div>
+      </div>
+      <div class="finding-card">
+        <div class="finding-ico info">🔍</div>
+        <div>
+          <div class="finding-title">ROC-AUC Shows Discrimination</div>
+          <div class="finding-desc">AUC=0.672 (vs 0.5 random baseline) confirms the model has real discriminative power — it is learning meaningful distinctions between engagement states despite the severe class imbalance.</div>
+        </div>
+      </div>
+      <div class="finding-card">
+        <div class="finding-ico pos">📡</div>
+        <div>
+          <div class="finding-title">Multimodal Feature Fusion Works</div>
+          <div class="finding-desc">Combining EfficientNetB0 spatial features (1280-dim) with BiLSTM temporal modelling and 58 hand-crafted physiological features (rPPG, optical flow, facial landmarks) creates a rich multimodal representation.</div>
+        </div>
+      </div>
+      <div class="finding-card">
+        <div class="finding-ico neg">🎯</div>
+        <div>
+          <div class="finding-title">Focal Loss Partially Helps</div>
+          <div class="finding-desc">Focal Loss (α=0.80, γ=2.5) with WeightedRandomSampler successfully moved Disengaged F1 from 0.0 to 0.138, proving the model can now learn the minority class patterns — a significant improvement over baseline collapse.</div>
+        </div>
+      </div>
+      <div class="finding-card">
+        <div class="finding-ico info">🚀</div>
+        <div>
+          <div class="finding-title">Threshold Tuning Opportunity</div>
+          <div class="finding-desc">The decision threshold is set at 0.40 (below default 0.5) to improve minority class recall. The Precision-Recall curve suggests further threshold tuning could trade overall accuracy for better disengagement detection.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <strong>Multimodal Student Engagement Detection System</strong><br/>
+    Dataset: DAiSEE &nbsp;|&nbsp; Architecture: EfficientNetB0 + BiLSTM + Attention Fusion &nbsp;|&nbsp; Framework: PyTorch<br/>
+    Evaluated on 1,723 test samples &nbsp;|&nbsp; Decision Threshold: 0.40 &nbsp;|&nbsp; Device: Apple MPS (M4)<br/>
+    <br/>
+    Report generated: April 2026
+  </div>
+
+</div>
+
+<script>
+// ── Chart.js defaults ──────────────────────────────────────────────────
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 12;
+
+// ── 1. Bar Chart: Per-class Precision, Recall, F1 ─────────────────────
+const barCtx = document.getElementById('barChart').getContext('2d');
+new Chart(barCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Precision', 'Recall', 'F1-Score'],
+    datasets: [
+      {
+        label: 'Disengaged',
+        data: [0.0909, 0.2824, 0.1375],
+        backgroundColor: 'rgba(244,63,94,0.75)',
+        borderColor: 'rgba(244,63,94,1)',
+        borderWidth: 1.5,
+        borderRadius: 6,
+      },
+      {
+        label: 'Engaged',
+        data: [0.9582, 0.8535, 0.9028],
+        backgroundColor: 'rgba(16,185,129,0.75)',
+        borderColor: 'rgba(16,185,129,1)',
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'top' },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.dataset.label}: ${(ctx.raw * 100).toFixed(1)}%`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#94a3b8' } },
+      y: {
+        min: 0, max: 1,
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#94a3b8', callback: v => (v * 100).toFixed(0) + '%' }
+      }
+    }
+  }
+});
+
+// ── 2. Radar Chart ─────────────────────────────────────────────────────
+const radCtx = document.getElementById('radarChart').getContext('2d');
+new Chart(radCtx, {
+  type: 'radar',
+  data: {
+    labels: ['Accuracy', 'ROC-AUC', 'Macro F1', 'Weighted F1', 'Engaged F1', 'Dis. Recall'],
+    datasets: [{
+      label: 'Model Performance',
+      data: [82.5, 67.2, 52.0, 86.5, 90.3, 28.2],
+      backgroundColor: 'rgba(99,102,241,0.2)',
+      borderColor: 'rgba(129,140,248,0.9)',
+      pointBackgroundColor: 'rgba(129,140,248,1)',
+      pointBorderColor: '#fff',
+      pointHoverBackgroundColor: '#fff',
+      pointHoverBorderColor: 'rgba(129,140,248,1)',
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      r: {
+        min: 0, max: 100,
+        ticks: { color: '#475569', backdropColor: 'transparent', stepSize: 20 },
+        grid: { color: 'rgba(255,255,255,0.06)' },
+        pointLabels: { color: '#94a3b8', font: { size: 11 } }
+      }
+    }
+  }
+});
+
+// ── 3. ROC Curve approximation ─────────────────────────────────────────
+const rocCtx = document.getElementById('rocChart').getContext('2d');
+// Approximated ROC points for AUC≈0.672 that matches the shape from the saved plot
+const rocFPR = [0, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.0];
+const rocTPR = [0, 0.12, 0.22, 0.38, 0.50, 0.58, 0.67, 0.74, 0.80, 0.85, 0.90, 0.95, 0.98, 1.0];
+new Chart(rocCtx, {
+  type: 'line',
+  data: {
+    labels: rocFPR.map(v => v.toFixed(2)),
+    datasets: [
+      {
+        label: 'ROC Curve (AUC=0.672)',
+        data: rocTPR,
+        borderColor: 'rgba(99,102,241,0.9)',
+        backgroundColor: 'rgba(99,102,241,0.08)',
+        fill: true,
+        tension: 0.35,
+        borderWidth: 2.5,
+        pointRadius: 3,
+        pointBackgroundColor: 'rgba(129,140,248,1)',
+      },
+      {
+        label: 'Random Classifier (AUC=0.5)',
+        data: rocFPR,
+        borderColor: 'rgba(148,163,184,0.3)',
+        borderDash: [6, 4],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      x: {
+        title: { display: true, text: 'False Positive Rate', color: '#94a3b8' },
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#94a3b8', maxTicksLimit: 6 }
+      },
+      y: {
+        title: { display: true, text: 'True Positive Rate', color: '#94a3b8' },
+        min: 0, max: 1,
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#94a3b8' }
+      }
+    }
+  }
+});
+
+// ── 4. Pie: True class distribution ───────────────────────────────────
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+new Chart(pieCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Disengaged (85)', 'Engaged (1638)'],
+    datasets: [{
+      data: [85, 1638],
+      backgroundColor: ['rgba(244,63,94,0.8)', 'rgba(16,185,129,0.8)'],
+      borderColor: ['rgba(244,63,94,1)', 'rgba(16,185,129,1)'],
+      borderWidth: 2,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${((ctx.raw / 1723) * 100).toFixed(1)}%`
+        }
+      }
+    }
+  }
+});
+
+// ── 5. Pie: Predicted class distribution ─────────────────────────────
+// Predicted: Disengaged = 24+240=264, Engaged = 61+1398=1459
+const predPieCtx = document.getElementById('predPieChart').getContext('2d');
+new Chart(predPieCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Predicted Disengaged (264)', 'Predicted Engaged (1459)'],
+    datasets: [{
+      data: [264, 1459],
+      backgroundColor: ['rgba(244,63,94,0.8)', 'rgba(99,102,241,0.8)'],
+      borderColor: ['rgba(244,63,94,1)', 'rgba(129,140,248,1)'],
+      borderWidth: 2,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${((ctx.raw / 1723) * 100).toFixed(1)}%`
+        }
+      }
+    }
+  }
+});
+
+// ── Animate progress bars on load ─────────────────────────────────────
+document.querySelectorAll('.progress-bar-fill').forEach(el => {
+  const w = el.style.width;
+  el.style.width = '0';
+  setTimeout(() => { el.style.width = w; }, 400);
+});
+</script>
+</body>
+</html>

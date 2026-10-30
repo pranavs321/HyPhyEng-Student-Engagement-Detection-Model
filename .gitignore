@@ -48,3 +48,5 @@ dashboard/uploads/
 *.csv
 *.html
 !dashboard/templates/*.html
+!results_report.html
+!live_test_results.html
